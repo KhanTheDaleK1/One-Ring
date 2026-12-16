@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - platform: "windows-latest"
-          - platform: "macos-latest"
+          - platform: "homelab-mac"
 
     runs-on: ${{ matrix.platform }}
     steps:
