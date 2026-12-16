@@ -63,6 +63,9 @@ Customize your active canvas title (e.g., `"Main Sanctuary"`) and re-order, show
 - [docs/UX_DESIGN.md](./docs/UX_DESIGN.md) — Canvas UX & operator guardrails
 - [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) — Apache 2.0 upstream open-source attributions
 
+### Project Maintenance
+- `scripts/health-check.sh` — Run this script to verify the development environment, check for `node_modules`, and trigger a UI build if missing. Run `chmod +x scripts/health-check.sh` to make executable.
+
 ### What's New in v0.3.12-alpha
 - **41+ Translation Multi-Provider Bible Engine:** Categorized dropdown across all 6 translation families (Word-for-Word, Thought-for-Thought, Paraphrases, Catholic & Orthodox Canons, Jewish Tanakh, Historical Predecessors), live open-license lookup (`helloao.org` + `bible-api.com`), inline official Crossway ESV API & API.Bible key setup, and local offline XML/OSIS/Zefania/OpenSong/JSON importer.
 - **One-Click Runtime Installers:** Fixed Windows OpenCode CLI installer (official GitHub release zip) + added one-click standalone FFmpeg installer (`~/.onering/bin` auto-discovery).

@@ -179,7 +179,7 @@ button[type="button"],
   border: 1px solid var(--mobile-accent);
 }
 
-/── Top bar wordmark ─────────────────────────────────────────────────────── */
+/* ── Top bar wordmark ─────────────────────────────────────────────────────── */
 .wordmark-mobile {
   font-size: 20px;
   font-weight: 700;
@@ -188,7 +188,7 @@ button[type="button"],
   text-transform: lowercase;
 }
 
-/── Bottom nav tabs ───────────────────────────────────────────────────────── */
+/* ── Bottom nav tabs ───────────────────────────────────────────────────────── */
 .bottom-nav-tab-mobile {
   flex: 1;
   padding: 12px 8px;
@@ -221,7 +221,7 @@ button[type="button"],
   border-color: var(--mobile-accent);
 }
 
-/── Service phase pills ───────────────────────────────────────────────────── */
+/* ── Service phase pills ───────────────────────────────────────────────────── */
 .phase-pill-mobile {
   display: inline-flex;
   align-items: center;
@@ -265,7 +265,7 @@ button[type="button"],
   border: 1px solid var(--mobile-success);
 }
 
-/── Stage alert bar ───────────────────────────────────────────────────────── */
+/* ── Stage alert bar ───────────────────────────────────────────────────────── */
 .stage-alert-mobile {
   display: flex;
   align-items: center;
@@ -279,7 +279,7 @@ button[type="button"],
   min-height: 24px;
 }
 
-/── Slide grid ─────────────────────────────────────────────────────────────── */
+/* ── Slide grid ─────────────────────────────────────────────────────────────── */
 .slide-grid-mobile {
   display: grid;
   gap: 8px;
@@ -304,7 +304,7 @@ button[type="button"],
   background: rgba(96, 165, 250, 0.18);
 }
 
-/── Clear text / blackout buttons ─────────────────────────────────────────── */
+/* ── Clear text / blackout buttons ─────────────────────────────────────────── */
 .btn-clear-mobile {
   background: var(--mobile-bg-interactive);
   border: 1px solid var(--mobile-border-subtle);
@@ -327,7 +327,7 @@ button[type="button"],
   border-color: #f87171;
 }
 
-/── PTZ camera preset pads ────────────────────────────────────────────────── */
+/* ── PTZ camera preset pads ────────────────────────────────────────────────── */
 .ptz-preset-mobile {
   padding: 10px;
   border-radius: 8px;
@@ -346,7 +346,7 @@ button[type="button"],
   background: rgba(96, 165, 250, 0.18);
 }
 
-/── Preview-Only badge ──────────────────────────────────────────────────── */
+/* ── Preview-Only badge ──────────────────────────────────────────────────── */
 .badge-preview-mobile {
   display: inline-flex;
   align-items: center;
@@ -361,7 +361,7 @@ button[type="button"],
   border: 1px solid rgba(96, 165, 250, 0.25);
 }
 
-/── Switcher program/preview pads ─────────────────────────────────────────── */
+/* ── Switcher program/preview pads ─────────────────────────────────────────── */
 .switcher-pad-mobile {
   padding: 8px;
   border-radius: 6px;
@@ -380,7 +380,7 @@ button[type="button"],
   background: rgba(96, 165, 250, 0.18);
 }
 
-/── Expo ease-out transitions ─────────────────────────────────────────────── */
+/* ── Expo ease-out transitions ─────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
