@@ -180,7 +180,7 @@ async fn handle_connection(
         let mut body = Vec::new();
         let _ = stream.read_to_end(&mut body).await;
 
-        let pair_req: PairRequest = match serde_json::from_slice(&body) {
+        let _pair_req: PairRequest = match serde_json::from_slice(&body) {
             Ok(v) => v,
             Err(_) => {
                 let _ = write_response(&mut stream, "400", r#"{"error":"invalid JSON"}"#).await;
@@ -279,7 +279,7 @@ async fn handle_connection(
         // Route the command to the appropriate handler
         match cmd_req.command.as_str() {
             "go_to_slide" => {
-                if let Some(slide) = cmd_req.args.as_ref().and_then(|a| a.get("slide_number").and_then(|n| n.as_u64())) {
+                if let Some(_slide) = cmd_req.args.as_ref().and_then(|a| a.get("slide_number").and_then(|n| n.as_u64())) {
                     // In a full integration this would dispatch to the cue engine.
                 }
             }

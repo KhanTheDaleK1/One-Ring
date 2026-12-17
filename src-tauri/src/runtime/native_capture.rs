@@ -71,7 +71,6 @@ pub struct NativeCaptureSessionInfo {
 
 const MAX_WINDOWS: usize = 512;
 const MAX_DISPLAYS: usize = 16;
-const MAX_ENUMERATION_BYTES: usize = 1024 * 1024;
 const MAX_FRAME_BYTES: usize = 4 * 1024 * 1024;
 const MAX_SESSIONS: usize = 4;
 const MAX_SOURCE_ID_LEN: usize = 128;

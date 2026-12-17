@@ -665,7 +665,7 @@ impl FfmpegStreamProcess {
         })?;
 
         let mut args: Vec<String> = Vec::new();
-        let mut has_audio: bool = false;
+        let has_audio: bool;
         #[cfg(target_os = "macos")]
         {
             args.extend([
