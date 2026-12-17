@@ -693,6 +693,10 @@ impl FfmpegStreamProcess {
             ]);
             has_audio = false;
         }
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+        {
+            has_audio = false;
+        }
 
         // Apply codec options explicitly per output so multi-output streams never fall back to flv1/mp3.
         if let Some(rec) = &rec_clean {

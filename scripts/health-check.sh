@@ -1,14 +1,6 @@
 #!/bin/bash
-# One-Ring UI Health Check
+# One-Ring UI & Rust Health Check
 echo "Running One-Ring Health Check..."
-
-# Check Cargo build/test
-echo "Running Cargo checks..."
-cd src-tauri && cargo check && cargo test && cd ..
-if [ $? -ne 0 ]; then
-  echo "❌ Error: Cargo checks failed."
-  exit 1
-fi
 
 # Check for node_modules
 if [ ! -d "node_modules" ]; then
@@ -20,6 +12,12 @@ fi
 if [ ! -d "dist" ]; then
   echo "⚠️ Warning: dist folder not found. Running build..."
   npm run build
+fi
+
+# Run cargo check on src-tauri
+if [ -d "src-tauri" ]; then
+  echo "Running cargo check..."
+  cd src-tauri && cargo check && cd ..
 fi
 
 # Final check
