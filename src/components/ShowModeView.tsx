@@ -1,5 +1,5 @@
 import { PtzControlDeckModal } from "./PtzControlDeckModal";
-import { StreamAudienceDock } from "./StreamAudienceDock";
+import { AudioCueOverlay } from "./AudioCueOverlay";
 import { QuickActionPresetSelector, QuickActionPreset } from "./QuickActionPresetSelector";
 import { ptzDriveCamera, ptzOpticsCommand, ptzRecallPreset, ptzStorePreset } from "../bridge";
 import React, { useEffect, useRef, useState } from "react";
@@ -1351,8 +1351,29 @@ export const ShowModeView: React.FC<ShowModeViewProps> = ({
 
       {/* RIGHT: BROADCAST MONITOR + GUARDED STREAM CONTROLS */}
       <div style={{ display: "flex", flexDirection: "column", gap: 12, minHeight: 0 }}>
-        {/* Compact live telemetry pill + Audience Chat & Stats drawer from Master Show Mode */}
-        <StreamAudienceDock variant="compact" liveHint={anyLive} />
+        {/* Compact live telemetry pill */}
+        <div className="card" style={{ padding: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span className="mono" style={{ fontSize: 11, color: "#9CA3AF" }}>STREAM STATUS</span>
+          <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: anyLive ? "#34D399" : "#6B7280" }}>
+            {anyLive ? "ACTIVE" : "STANDBY"}
+          </span>
+        </div>
+
+        <AudioCueOverlay
+          trackName={state.broadcastScene}
+          dbLevel={-12.4}
+          countdownSeconds={timerSeconds}
+          targetCueTitle={nextCue.title}
+          isLive={anyLive}
+        />
+
+        <AudioCueOverlay
+          trackName={state.broadcastScene}
+          dbLevel={-12.4}
+          countdownSeconds={timerSeconds}
+          targetCueTitle={nextCue.title}
+          isLive={anyLive}
+        />
 
         <div className="card" style={{ padding: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 9 }}>
