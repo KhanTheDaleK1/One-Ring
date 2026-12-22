@@ -1,5 +1,6 @@
 import { PtzControlDeckModal } from "./PtzControlDeckModal";
 import { StreamAudienceDock } from "./StreamAudienceDock";
+import { QuickActionPresetSelector, QuickActionPreset } from "./QuickActionPresetSelector";
 import { ptzDriveCamera, ptzOpticsCommand, ptzRecallPreset, ptzStorePreset } from "../bridge";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -155,6 +156,7 @@ export const ShowModeView: React.FC<ShowModeViewProps> = ({
   });
   const [pendingMute, setPendingMute] = useState<DcaChannel | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [activeQuickPreset, setActiveQuickPreset] = useState<string>("worship-full");
   const [stageSeconds, setStageSeconds] = useState(0);
   const [stageRunning, setStageRunning] = useState(false);
   const [messageDraft, setMessageDraft] = useState("");
@@ -355,6 +357,19 @@ export const ShowModeView: React.FC<ShowModeViewProps> = ({
     onToggleDcaMute(dca.id);
   };
 
+  const handleQuickPresetSelect = (preset: QuickActionPreset) => {
+    setActiveQuickPreset(preset.id);
+    setToast({ visible: true, message: `Applied AV Preset: ${preset.name}`, type: "success" });
+    if (preset.cameraPresetId && state.cameras.length > 0) {
+      const match = state.cameras.find((c) => c.id === preset.cameraPresetId || c.name.toLowerCase().includes(preset.id));
+      if (match) {
+        onRecallCamera(match.id);
+      } else {
+        onRecallCamera(state.cameras[0].id);
+      }
+    }
+  };
+
   return (
     <div
       style={{
@@ -366,7 +381,13 @@ export const ShowModeView: React.FC<ShowModeViewProps> = ({
         alignItems: "start",
       }}
     >
-      {/* SERVICE PHASE MACRO BAR */}
+      {/* QUICK-ACTION PRESET SELECTOR */}
+      <div style={{ gridColumn: "1 / -1", marginBottom: 4 }}>
+        <QuickActionPresetSelector
+          activePresetId={activeQuickPreset}
+          onSelectPreset={handleQuickPresetSelect}
+        />
+      </div>
       <div
         style={{
           display: "flex",
