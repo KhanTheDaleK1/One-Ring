@@ -56,6 +56,7 @@ import {
 } from "../bridge";
 import { RemoteControlView } from "./RemoteControlView";
 import { MidiTriggerModal } from "./MidiTriggerModal";
+import { CommandPalette } from "./CommandPalette";
 
 interface SettingsViewProps {
   state: AppStateSnapshot;
@@ -208,6 +209,10 @@ const DEFAULT_SECTIONS: AppSettings = {
     syncToken: "",
     autoSyncOnLaunch: false,
     lastSyncedAt: "",
+  },
+  showMode: {
+    presets: [],
+    customShortcuts: [],
   },
 };
 

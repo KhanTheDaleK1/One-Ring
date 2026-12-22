@@ -65,6 +65,16 @@ Customize your active canvas title (e.g., `"Main Sanctuary"`) and re-order, show
 
 ### Project Maintenance
 - `scripts/health-check.sh` — Run this script to verify the development environment, check for `node_modules`, and trigger a UI build if missing. Run `chmod +x scripts/health-check.sh` to make executable.
+- To set up the development environment, ensure you have Node.js and Rust installed, then run `npm install` and `cargo install tauri-cli`.
+- Run `npm test` to verify TypeScript types and `npm run build` to build the application.
+
+## Setup Instructions
+
+1.  **Clone the Repository:** `git clone https://github.com/KhanTheDaleK1/one-ring`
+2.  **Install Dependencies:** `npm install`
+3.  **Run Development Environment:** `npm run dev`
+4.  **Verify Setup:** `npm test`
+5.  **Build Production:** `npm run build`
 
 ### What's New in v0.3.12-alpha
 - **41+ Translation Multi-Provider Bible Engine:** Categorized dropdown across all 6 translation families (Word-for-Word, Thought-for-Thought, Paraphrases, Catholic & Orthodox Canons, Jewish Tanakh, Historical Predecessors), live open-license lookup (`helloao.org` + `bible-api.com`), inline official Crossway ESV API & API.Bible key setup, and local offline XML/OSIS/Zefania/OpenSong/JSON importer.
