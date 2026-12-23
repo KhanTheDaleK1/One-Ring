@@ -74,7 +74,7 @@ function readMidiBindings(): MidiBinding[] {
 }
 
 /** "show" is the volunteer-first boot surface; "master" remains the legacy show-mode tab id. */
-type AppViewMode = ViewMode | "show";
+type AppViewMode = ViewMode | "show" | "remote";
 const isShowMode = (target: AppViewMode): boolean => target === "show" || target === "master";
 
 function defaultBroadcastProfile(): BroadcastProfileSettings {
@@ -1040,6 +1040,8 @@ export const App: React.FC = () => {
               slides: song.slides,
             };
             setState((prev) => (prev ? { ...prev, slides: nextSlides } : prev));
+            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
+            emitLanSync("slide_changed", { slides: nextSlides });
           }}
           onImportSong={(title, importedSlides) => {
             const songId = `song_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -1064,22 +1066,26 @@ export const App: React.FC = () => {
               return { ...prev, slides: nextSlides };
             });
           }}
-          onOpenSongSearch={() => {}}
-          onOpenBible={() => {}}
+          onOpenSongSearch={() => requestMode("slides")}
+          onOpenBible={() => requestMode("slides")}
           onOpenAi={() => setShowAiDrawer((v) => !v)}
           onOpenSettings={() => requestMode("settings")}
           onTriggerPtz={(cameraIndex) => {
             if (state?.cameras?.[cameraIndex]) {
-              bridge.recallCameraPreset(state.cameras[cameraIndex].id).then(setState);
+              bridge.recallCameraPreset(state.cameras[cameraIndex].id).then(setState).catch(() => {});
             }
           }}
           onToggleMute={(dcaId) => {
             const dca = state.dcas.find((entry) => entry.id === dcaId);
-            if (dca) bridge.toggleDcaMute(dca.id).then(setState);
+            if (dca) bridge.toggleDcaMute(dca.id).then(setState).catch(() => {});
           }}
-          onSetPhase={(phase) => {}}
-          onSetStageMessage={(message: string) => {}}
-          onToggleStageMessageVisible={() => {}}
+          onSetPhase={() => requestMode("show")}
+          onSetStageMessage={(message: string) => {
+            bridge.setStageMessage(message).then(setState).catch(() => {});
+          }}
+          onToggleStageMessageVisible={() => {
+            bridge.setStageMessageFlag("visible", !(state?.slides?.stageMessageVisible)).then(setState).catch(() => {});
+          }}
         />
       </div>
     );
@@ -1427,7 +1433,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showRemote && (
+      {(showRemote || mode === "remote") && (
         <RemoteControlView state={state} setState={setState} />
       )}
 
@@ -1490,6 +1496,8 @@ export const App: React.FC = () => {
             setState((prev) => (prev ? { ...prev, slides: nextSlides } : prev));
             bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
             emitLanSync("slide_changed", { slides: nextSlides });
+            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
+            emitLanSync("slide_changed", { slides: nextSlides });
           }}
           onRemoveSong={(songId) => {
             const remaining = (state.slides.songs || []).filter((s) => s.id !== songId);
@@ -1511,10 +1519,14 @@ export const App: React.FC = () => {
             setState((prev) => (prev ? { ...prev, slides: nextSlides } : prev));
             bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
             emitLanSync("slide_changed", { slides: nextSlides });
+            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
+            emitLanSync("slide_changed", { slides: nextSlides });
           }}
           onUpdateTheme={(theme) => {
             const nextSlides = { ...state.slides, theme };
             setState((prev) => (prev ? { ...prev, slides: nextSlides } : prev));
+            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
+            emitLanSync("slide_changed", { slides: nextSlides });
             bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
             emitLanSync("slide_changed", { slides: nextSlides });
           }}

@@ -329,6 +329,7 @@ pub fn start_peer_discovery(
     station_name: String,
     canvas_title: String,
     version: String,
+    configured_sync_token: String,
     registry: PeerRegistry,
 ) {
     // 1. Spawner for listener
@@ -371,7 +372,11 @@ pub fn start_peer_discovery(
 
     // 2. WebSocket sync listener: announcements advertise ws://<ip>:47800, so accept real
     // handshakes there and relay sync envelopes via a multi-client pub/sub hub.
-    let sync_token = std::env::var(SYNC_TOKEN_ENV).unwrap_or_default();
+    let sync_token = if !configured_sync_token.trim().is_empty() {
+        configured_sync_token
+    } else {
+        std::env::var(SYNC_TOKEN_ENV).unwrap_or_default()
+    };
     std::thread::spawn(move || {
         let runtime = match tokio::runtime::Builder::new_current_thread()
             .enable_all()

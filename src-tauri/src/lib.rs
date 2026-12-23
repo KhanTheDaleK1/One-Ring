@@ -3904,11 +3904,13 @@ pub fn run() {
             app.manage(peer_reg.clone());
             let hostname = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "OneRingStation".to_string());
             let my_id = format!("{}-{}", hostname, std::process::id());
+            let configured_sync_token = managed.inner.lock().unwrap().settings.sync.sync_token.clone();
             peer_discovery::start_peer_discovery(
                 my_id,
                 hostname,
                 "Main Sanctuary".to_string(),
                 env!("CARGO_PKG_VERSION").to_string(),
+                configured_sync_token,
                 peer_reg,
             );
 

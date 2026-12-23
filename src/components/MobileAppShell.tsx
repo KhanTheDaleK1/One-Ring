@@ -1017,7 +1017,7 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => ((_m: string) => {})("")}
+            onClick={() => onSlideAction("clear")}
             style={{
               height: 44,
               padding: "0 16px",
@@ -1035,7 +1035,7 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
         <div>
           <button
             type="button"
-            onClick={() => ((_m: string) => {})("stream_start")}
+            onClick={() => onSlideAction("next")}
             style={{
               height: 44,
               padding: "0 16px",
@@ -1049,7 +1049,7 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => ((_m: string) => {})("stream_stop")}
+            onClick={() => onSlideAction("clear")}
             style={{
               height: 44,
               padding: "0 16px",

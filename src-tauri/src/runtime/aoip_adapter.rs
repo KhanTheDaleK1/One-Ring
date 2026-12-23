@@ -179,9 +179,14 @@ pub fn spawn(
         );
         health.connecting("Binding Conmon multicast :8751...");
 
-        // Zero-conf discovery runs independently of the Conmon/ARC datagram loop.
+        // Zero-conf discovery runs independently of the Conmon/ARC datagram loop;
+        // abort it via RAII guard if the adapter task is cancelled/reloaded.
+        struct AbortOnDrop(tokio::task::JoinHandle<()>);
+        impl Drop for AbortOnDrop {
+            fn drop(&mut self) { self.0.abort(); }
+        }
         let discovery_sink = sink.clone();
-        tokio::spawn(async move { run_mdns_discovery(discovery_sink).await; });
+        let _mdns_guard = AbortOnDrop(tokio::spawn(async move { run_mdns_discovery(discovery_sink).await; }));
 
         let meter_sock = match UdpSocket::bind(SocketAddrV4::new(config.bind_ip, config.meter_port)).await {
             Ok(sock) => {
