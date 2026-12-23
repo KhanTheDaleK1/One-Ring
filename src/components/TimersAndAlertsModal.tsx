@@ -109,13 +109,7 @@ export const TimersAndAlertsModal: React.FC<TimersAndAlertsModalProps> = ({
     const interval = window.setInterval(() => {
       setNow(new Date());
       if (countdownRunning) {
-        setCountdownRemainingSec((prev) => {
-          if (!allowOvertime && prev <= 0) {
-            setCountdownRunning(false);
-            return 0;
-          }
-          return prev - 1;
-        });
+        setCountdownRemainingSec((prev) => (!allowOvertime && prev <= 0) ? 0 : prev - 1);
       }
       if (sermonRunning) {
         setSermonElapsedSec((prev) => prev + 1);
@@ -123,6 +117,12 @@ export const TimersAndAlertsModal: React.FC<TimersAndAlertsModalProps> = ({
     }, 1000);
     return () => window.clearInterval(interval);
   }, [countdownRunning, sermonRunning, allowOvertime]);
+
+  useEffect(() => {
+    if (countdownRunning && !allowOvertime && countdownRemainingSec <= 0) {
+      setCountdownRunning(false);
+    }
+  }, [countdownRunning, allowOvertime, countdownRemainingSec]);
 
   // Pulse indicator when an alert is actively flashing
   useEffect(() => {

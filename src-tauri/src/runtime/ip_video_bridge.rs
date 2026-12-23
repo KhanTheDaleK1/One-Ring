@@ -224,6 +224,16 @@ struct BridgeInner {
     last_discovered: Vec<String>,
 }
 
+impl Drop for BridgeInner {
+    fn drop(&mut self) {
+        if let (Some(rt), Some(s)) = (self.runtime.as_ref(), self.sender.take()) {
+            if let Some(destroy_fn) = rt.f_send_destroy {
+                unsafe { destroy_fn(s) };
+            }
+        }
+    }
+}
+
 unsafe impl Send for BridgeInner {}
 
 impl Default for BridgeInner {

@@ -2632,8 +2632,8 @@ export const BroadcastCanvasView: React.FC<BroadcastCanvasViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      window.open("/?output=foh", "multiview_foh", "width=1280,height=720");
-                      notify("Opened Multiview pop-out (/?output=foh)");
+                      window.open("/?output=multiview", "multiview_out", "width=1280,height=720");
+                      notify("Opened Multiview pop-out (/?output=multiview)");
                     }}
                     style={sceneActionBtnStyle}
                   >

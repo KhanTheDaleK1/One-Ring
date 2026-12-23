@@ -14,6 +14,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import {
+  bridge,
   remoteServerStatus,
   remoteRotateCode,
   remoteRevokeTokens,
@@ -149,45 +150,37 @@ export const RemoteControlView: React.FC<RemoteControlViewProps> = ({
     setRemoteAction(action);
     try {
       switch (action) {
-        case "prev":
-          // Trigger slide prev
-          if (state && typeof state.triggerSlideAction === "function") {
-            const snapshot = await state.triggerSlideAction("prev");
-            setState(snapshot);
-          }
+        case "prev": {
+          const snapshot = await bridge.triggerSlideAction("prev");
+          setState(snapshot);
           break;
-        case "next":
-          if (state && typeof state.triggerSlideAction === "function") {
-            const snapshot = await state.triggerSlideAction("next");
-            setState(snapshot);
-          }
+        }
+        case "next": {
+          const snapshot = await bridge.triggerSlideAction("next");
+          setState(snapshot);
           break;
-        case "clear":
-          if (state && typeof state.triggerSlideAction === "function") {
-            const snapshot = await state.triggerSlideAction("clear");
-            setState(snapshot);
-          }
+        }
+        case "clear": {
+          const snapshot = await bridge.triggerSlideAction("clear");
+          setState(snapshot);
           break;
-        case "blackout":
-          // Toggle screen blackout via slide TCP screen flag
-          if (state && typeof state.setSlideTcpScreenFlag === "function") {
-            const flag = !state.slides.screen.black;
-            const snapshot = await state.setSlideTcpScreenFlag("black", flag);
-            setState(snapshot);
-          }
+        }
+        case "blackout": {
+          const flag = !(state?.slides?.screen?.black);
+          const snapshot = await bridge.setSlideTcpScreenFlag("black", flag);
+          setState(snapshot);
           break;
-        case "stream_start":
-          if (state && typeof state.controlSlideTcp === "function") {
-            const snapshot = await state.controlSlideTcp({ action: "Play", direction: "next" });
-            setState(snapshot);
-          }
+        }
+        case "stream_start": {
+          const snapshot = await bridge.controlSlideTcp("Play");
+          setState(snapshot);
           break;
-        case "stream_stop":
-          if (state && typeof state.controlSlideTcp === "function") {
-            const snapshot = await state.controlSlideTcp({ action: "Pause", direction: "next" });
-            setState(snapshot);
-          }
+        }
+        case "stream_stop": {
+          const snapshot = await bridge.controlSlideTcp("Pause");
+          setState(snapshot);
           break;
+        }
       }
     } catch (err) {
       console.error("Remote action failed:", err);

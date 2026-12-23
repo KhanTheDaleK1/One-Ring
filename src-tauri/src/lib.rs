@@ -4,7 +4,7 @@ use peer_discovery::{PeerRegistry, DiscoveredPeer};
 #[allow(dead_code)]
 pub mod protocols;
 pub mod runtime;
-mod state;
+pub mod state;
 pub mod updater;
 pub mod peer_discovery;
 
@@ -31,8 +31,8 @@ use runtime::native_capture::{
 use state::{
     default_section_settings, persist_snapshot_settings, recompute_derived_alerts, with_state,
     AoipRoute, AppSettings, AppState, AppStateSnapshot, CueVerificationReport, CueVerificationStep,
-    ManagedState, PreflightCheck, SceneSourceItem, ServiceCue, SharedState, ShowFile, SlideState,
-    UndoEntry,
+    KeyboardShortcutBinding, ManagedState, PreflightCheck, SceneSourceItem, ServiceCue, SharedState,
+    ShowFile, ShowModePreset, ShowModeSettings, SlideState, UndoEntry,
 };
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
@@ -1212,6 +1212,7 @@ fn update_settings(
     state: State<ManagedState>,
 ) -> Result<AppStateSnapshot, String> {
     require_engineer(&state)?;
+    validate_settings(&settings)?;
     let config = RuntimeConfig::from_env_and_settings(&settings);
     {
         let mut inner = state.inner.lock().unwrap();
@@ -1345,6 +1346,71 @@ fn import_show_file(show: ShowFile, state: State<ManagedState>) -> AppStateSnaps
     let mut inner = state.inner.lock().unwrap();
     inner.apply_show_file(show);
     inner.clone()
+}
+
+/// Save show mode presets (persisted in AppSettings.show_mode.presets).
+#[tauri::command]
+fn save_show_mode_presets(
+    presets: Vec<ShowModePreset>,
+    state: State<ManagedState>,
+) -> Result<AppStateSnapshot, String> {
+    require_engineer(&state)?;
+    let snapshot = {
+        let mut inner = state.inner.lock().unwrap();
+        inner.settings.show_mode.presets = presets;
+        let len = inner.settings.show_mode.presets.len();
+        inner.push_event_log(format!("[show-mode] Saved {} preset(s)", len));
+        inner.clone()
+    };
+    if let Err(err) = state.save_settings() {
+        let mut inner = state.inner.lock().unwrap();
+        inner.push_event_log(format!("[show-mode] WARNING: failed to persist presets: {err}"));
+        return Err(err);
+    }
+    Ok(snapshot)
+}
+
+/// Load show mode presets.
+#[tauri::command]
+fn load_show_mode_presets(state: State<ManagedState>) -> Result<Vec<ShowModePreset>, String> {
+    let inner = state.inner.lock().unwrap();
+    Ok(inner.settings.show_mode.presets.clone())
+}
+
+/// Save custom keyboard shortcut bindings (persisted in AppSettings.show_mode.custom_shortcuts).
+#[tauri::command]
+fn save_custom_shortcuts(
+    shortcuts: Vec<KeyboardShortcutBinding>,
+    state: State<ManagedState>,
+) -> Result<AppStateSnapshot, String> {
+    require_engineer(&state)?;
+    let snapshot = {
+        let mut inner = state.inner.lock().unwrap();
+        inner.settings.show_mode.custom_shortcuts = shortcuts;
+        let len = inner.settings.show_mode.custom_shortcuts.len();
+        inner.push_event_log(format!("[show-mode] Saved {} custom shortcut(s)", len));
+        inner.clone()
+    };
+    if let Err(err) = state.save_settings() {
+        let mut inner = state.inner.lock().unwrap();
+        inner.push_event_log(format!("[show-mode] WARNING: failed to persist shortcuts: {err}"));
+        return Err(err);
+    }
+    Ok(snapshot)
+}
+
+/// Load custom keyboard shortcut bindings.
+#[tauri::command]
+fn get_keyboard_shortcuts() -> Vec<KeyboardShortcutBinding> {
+    vec![
+        KeyboardShortcutBinding { key: "Space".into(), command: "next_slide".into(), description: "Advance Slide / Cue".into() },
+        KeyboardShortcutBinding { key: "ArrowLeft".into(), command: "prev_slide".into(), description: "Previous Slide".into() },
+        KeyboardShortcutBinding { key: "B".into(), command: "blackout".into(), description: "Black Screen Toggle (Blackout)".into() },
+        KeyboardShortcutBinding { key: "C".into(), command: "clear_layers".into(), description: "Clear All Layers".into() },
+        KeyboardShortcutBinding { key: "M".into(), command: "mute_audio".into(), description: "Mute Main Audio Output".into() },
+        KeyboardShortcutBinding { key: "Cmd/Ctrl + K".into(), command: "command_palette".into(), description: "Open Command Palette & Shortcuts".into() },
+        KeyboardShortcutBinding { key: "Cmd/Ctrl + R".into(), command: "rehearsal_mode".into(), description: "Toggle Rehearsal / Dry-Run Mode".into() },
+    ]
 }
 
 
@@ -1513,8 +1579,8 @@ fn validate_open_in_browser_url(url: &str) -> Result<String, String> {
     if !trimmed.starts_with("https://") {
         return Err("Refused to open URL: only https:// URLs are allowed".into());
     }
-    if trimmed.chars().any(|c| c.is_control() || c.is_whitespace()) {
-        return Err("Refused to open URL containing whitespace or control characters".into());
+    if trimmed.chars().any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '\'' | '&' | '|' | '%' | '<' | '>' | '^' | ';' | '`')) {
+        return Err("Refused to open URL containing unsafe shell or control characters".into());
     }
     let host = parse_https_host(trimmed).ok_or_else(|| "Refused to open URL: invalid host".to_string())?;
     if !open_in_browser_allowed_host(&host) {
@@ -3210,7 +3276,74 @@ fn import_settings_bundle(
     Ok(snapshot.clone())
 }
 
-/// Restore one named section to its defaults without disturbing the other sections.
+#[tauri::command]
+fn save_show_mode_preset(
+    preset: ShowModePreset,
+    state: State<SharedState>,
+    managed: State<ManagedState>,
+) -> Result<AppState, String> {
+    require_engineer(&managed)?;
+    let mut snapshot = state.lock().map_err(|_| "State lock poisoned".to_string())?;
+    snapshot.settings.show_mode.presets.retain(|p| p.id != preset.id);
+    snapshot.settings.show_mode.presets.push(preset);
+    if let Err(err) = persist_snapshot_settings(&snapshot) {
+        snapshot.push_event_log(format!("[settings] WARNING: failed to persist show mode preset: {err}"));
+    }
+    Ok(snapshot.clone())
+}
+
+#[tauri::command]
+fn remove_show_mode_preset(
+    preset_id: String,
+    state: State<SharedState>,
+    managed: State<ManagedState>,
+) -> Result<AppState, String> {
+    require_engineer(&managed)?;
+    let mut snapshot = state.lock().map_err(|_| "State lock poisoned".to_string())?;
+    snapshot.settings.show_mode.presets.retain(|p| p.id != preset_id);
+    if let Err(err) = persist_snapshot_settings(&snapshot) {
+        snapshot.push_event_log(format!("[settings] WARNING: failed to persist show mode preset removal: {err}"));
+    }
+    Ok(snapshot.clone())
+}
+
+#[tauri::command]
+fn update_shortcut_binding(
+    binding: KeyboardShortcutBinding,
+    state: State<SharedState>,
+    managed: State<ManagedState>,
+) -> Result<AppState, String> {
+    require_engineer(&managed)?;
+    let mut snapshot = state.lock().map_err(|_| "State lock poisoned".to_string())?;
+    snapshot.settings.show_mode.custom_shortcuts.retain(|s| s.key != binding.key);
+    snapshot.settings.show_mode.custom_shortcuts.push(binding);
+    if let Err(err) = persist_snapshot_settings(&snapshot) {
+        snapshot.push_event_log(format!("[settings] WARNING: failed to persist shortcut binding: {err}"));
+    }
+    Ok(snapshot.clone())
+}
+
+#[tauri::command]
+fn get_show_mode_settings(state: State<SharedState>) -> ShowModeSettings {
+    state.lock().map(|s| s.settings.show_mode.clone()).unwrap_or_default()
+}
+
+#[tauri::command]
+fn update_show_mode_settings(
+    settings: ShowModeSettings,
+    state: State<SharedState>,
+    managed: State<ManagedState>,
+) -> Result<AppStateSnapshot, String> {
+    require_engineer(&managed)?;
+    let mut snapshot = state.lock().map_err(|_| "State lock poisoned".to_string())?;
+    snapshot.settings.show_mode = settings;
+    snapshot.push_event_log("[settings] Updated Show Mode settings".into());
+    if let Err(err) = persist_snapshot_settings(&snapshot) {
+        snapshot.push_event_log(format!("[settings] WARNING: failed to persist Show Mode settings: {err}"));
+    }
+    Ok(snapshot.clone())
+}
+
 #[tauri::command]
 fn reset_settings_section(
     section: String,
@@ -3225,6 +3358,22 @@ fn reset_settings_section(
         snapshot.push_event_log(format!(
             "[settings] WARNING: failed to persist section reset: {err}"
         ));
+    }
+    Ok(snapshot.clone())
+}
+
+/// Remove a custom keyboard shortcut binding by key.
+#[tauri::command]
+fn remove_shortcut_binding(
+    key: String,
+    state: State<SharedState>,
+    managed: State<ManagedState>,
+) -> Result<AppState, String> {
+    require_engineer(&managed)?;
+    let mut snapshot = state.lock().map_err(|_| "State lock poisoned".to_string())?;
+    snapshot.settings.show_mode.custom_shortcuts.retain(|s| s.key != key);
+    if let Err(err) = persist_snapshot_settings(&snapshot) {
+        snapshot.push_event_log(format!("[settings] WARNING: failed to persist shortcut binding removal: {err}"));
     }
     Ok(snapshot.clone())
 }
@@ -3728,6 +3877,15 @@ pub fn run() {
             {
                 let _ = app.handle().plugin(tauri_plugin_updater::Builder::new().build());
                 let _ = app.handle().plugin(tauri_plugin_process::init());
+                let _ = app.handle().plugin(
+                    tauri_plugin_global_shortcut::Builder::new()
+                        .with_handler(|app, shortcut, event| {
+                            if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                                let _ = app.emit("shortcut-event", shortcut.into_string());
+                            }
+                        })
+                        .build(),
+                );
             }
             Ok(())
         })
@@ -3819,6 +3977,26 @@ pub fn run() {
             if let Ok(config_dir) = app.path().app_config_dir() {
                 managed.attach_settings_path(config_dir.join("settings.json"));
             }
+
+            // Register global shortcuts
+            #[cfg(desktop)]
+            {
+                use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState, Shortcut};
+                use std::str::FromStr;
+                let gs = app.global_shortcut();
+                let shortcuts = managed.inner.lock().unwrap().settings.show_mode.custom_shortcuts.clone();
+                for shortcut in shortcuts {
+                    let cmd = shortcut.command.clone();
+                    if let Ok(s) = Shortcut::from_str(&shortcut.key) {
+                        let _ = gs.on_shortcut(s, move |app, _shortcut, event| {
+                            if event.state == ShortcutState::Pressed {
+                                let _ = app.emit("shortcut-event", cmd.clone());
+                            }
+                        });
+                    }
+                }
+            }
+
             let shared = managed.inner.clone();
             // Settings IPC commands take `State<SharedState>` directly; register the same
             // snapshot handle so they observe every change made through `ManagedState`.
@@ -3910,6 +4088,9 @@ pub fn run() {
             update_settings,
             search_song_lyrics,
             sync_workspace_state,
+            get_show_mode_settings,
+            update_show_mode_settings,
+            get_keyboard_shortcuts,
             export_show_file,
             import_show_file,
             check_update,
@@ -3956,6 +4137,9 @@ pub fn run() {
             export_settings_bundle,
             import_settings_bundle,
             reset_settings_section,
+            save_show_mode_preset,
+            remove_show_mode_preset,
+            update_shortcut_binding,
             export_diagnostic_bundle,
             open_config_directory,
             unlock_engineer_mode,
@@ -4007,7 +4191,11 @@ pub fn run() {
 #[cfg(test)]
 mod settings_ipc_tests {
     use super::*;
-    use state::{default_simulator_state, RtmpDestination};
+    use crate::state::{
+    default_section_settings, default_simulator_state, persist_snapshot_settings, with_state,
+    AppSettings, AppState, AppStateSnapshot, KeyboardShortcutBinding, ManagedState,
+    ShowModePreset, ShowModeSettings, RtmpDestination,
+};
 
     #[tokio::test]
     async fn connection_probe_reports_ok_and_latency_for_loopback_tcp() {

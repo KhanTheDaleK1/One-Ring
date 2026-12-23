@@ -338,7 +338,7 @@ export const App: React.FC = () => {
         const savedRaw = localStorage.getItem("onering_workspace_autosave_v1");
         if (savedRaw) {
           const saved = JSON.parse(savedRaw);
-          if (isTrustedSyncPayload(saved, "WORKSPACE_AUTOSAVE")) {
+          if (saved && typeof saved === "object" && (saved.slides || saved.sources)) {
             if (saved.slides && (!snapshot.slides.slides || snapshot.slides.slides.length === 0)) {
               snapshot.slides = { ...snapshot.slides, ...(saved.slides as typeof snapshot.slides) };
               hydratedFromLocal = true;
@@ -1239,12 +1239,7 @@ export const App: React.FC = () => {
               >
                 {tab.label}
               </button>
-            ))
-            && (
-              // Note: "Remote" button removed from permanent top bar on desktop;
-              // it appears inside SettingsView as the Desktop Remote Pairing card.
-              null
-            )}
+            ))}
 
           <button
             type="button"

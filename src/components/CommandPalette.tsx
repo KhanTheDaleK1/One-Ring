@@ -86,6 +86,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             filtered.map((item) => (
               <div
                 key={item.id}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    item.action();
+                    if (onTriggerAction) onTriggerAction(item.id);
+                    onClose();
+                  }
+                }}
                 onClick={() => {
                   item.action();
                   if (onTriggerAction) onTriggerAction(item.id);
