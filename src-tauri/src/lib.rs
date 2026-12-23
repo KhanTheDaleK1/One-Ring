@@ -3983,18 +3983,20 @@ pub fn run() {
             // Register global shortcuts
             #[cfg(desktop)]
             {
-                use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState, Shortcut};
+                use tauri_plugin_global_shortcut::{GlobalShortcut, GlobalShortcutExt, ShortcutState, Shortcut};
                 use std::str::FromStr;
-                let gs = app.global_shortcut();
-                let shortcuts = managed.inner.lock().unwrap().settings.show_mode.custom_shortcuts.clone();
-                for shortcut in shortcuts {
-                    let cmd = shortcut.command.clone();
-                    if let Ok(s) = Shortcut::from_str(&shortcut.key) {
-                        let _ = gs.on_shortcut(s, move |app, _shortcut, event| {
-                            if event.state == ShortcutState::Pressed {
-                                let _ = app.emit("shortcut-event", cmd.clone());
-                            }
-                        });
+                if app.try_state::<GlobalShortcut<tauri::Wry>>().is_some() {
+                    let gs = app.global_shortcut();
+                    let shortcuts = managed.inner.lock().unwrap().settings.show_mode.custom_shortcuts.clone();
+                    for shortcut in shortcuts {
+                        let cmd = shortcut.command.clone();
+                        if let Ok(s) = Shortcut::from_str(&shortcut.key) {
+                            let _ = gs.on_shortcut(s, move |app, _shortcut, event| {
+                                if event.state == ShortcutState::Pressed {
+                                    let _ = app.emit("shortcut-event", cmd.clone());
+                                }
+                            });
+                        }
                     }
                 }
             }

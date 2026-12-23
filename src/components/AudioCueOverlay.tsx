@@ -47,8 +47,9 @@ export const AudioCueOverlay: React.FC<AudioCueOverlayProps> = ({
             fontWeight: 700,
             padding: "2px 6px",
             borderRadius: 4,
-            background: isLive ? "rgba(239,68,68,0.2)" : "#1C222D",
-            color: isLive ? "#F87171" : "#9CA3AF",
+            background: isLive ? "rgba(239,68,68,0.35)" : "#1C222D",
+            color: isLive ? "#FECACA" : "#9CA3AF",
+            border: isLive ? "1px solid #EF4444" : "1px solid #2A3241",
           }}
         >
           {isLive ? "LIVE" : "ARMED"}
@@ -91,13 +92,12 @@ export const AudioCueOverlay: React.FC<AudioCueOverlayProps> = ({
               bottom: 0,
               width: `${meterPercent}%`,
               background: clampedDb > 0 ? "#EF4444" : clampedDb > -12 ? "#34D399" : "#3B82F6",
-              transition: "width 0.1s ease",
             }}
           />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#D1D5DB" }} className="mono">
-          <span>Level: {dbLevel.toFixed(1)} dBFS</span>
-          <span style={{ color: "#93C5FD" }}>Next: {targetCueTitle}</span>
+          <span style={{ fontWeight: 700, color: "#F3F4F6" }}>Level: {dbLevel.toFixed(1)} dBFS</span>
+          <span style={{ color: "#93C5FD", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={targetCueTitle}>Next: {targetCueTitle}</span>
         </div>
       </div>
     </div>

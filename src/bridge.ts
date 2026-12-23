@@ -17,6 +17,9 @@ import type {
   SceneSourceItem,
   SlideState,
   StreamStatsSnapshot,
+  ShowModeSettings,
+  ShowModePreset,
+  KeyboardShortcutBinding,
 } from "./types";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { applyShowFileToSnapshot } from "./showFile";
@@ -33,7 +36,7 @@ export const UPDATE_REPO_URL =
   (import.meta.env.VITE_UPDATE_REPO as string | undefined)?.trim() ||
   "https://example.com/one-ring";
 
-async function invokeTauri<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+export async function invokeTauri<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
 }
@@ -601,6 +604,10 @@ const initialSettings = (): AppSettings => ({
     stationName: "",
     lockToRole: false,
   },
+  showMode: {
+    presets: [],
+    customShortcuts: [],
+  },
   sync: {
     lanDiscoveryEnabled: true,
     hubAddress: "ws://0.0.0.0:47800",
@@ -1150,6 +1157,51 @@ export const bridge = {
     return structuredClone(simState);
   },
 
+  async applyShowFile(show: RingShowFile): Promise<AppStateSnapshot> {
+    if (isTauri()) return invokeTauri("import_show_file", { show });
+    simState = applyShowFileToSnapshot(simState, show);
+    simState.eventLog.unshift(`[show-file] Loaded show '${simState.serviceName}'`);
+    return structuredClone(simState);
+  },
+
+  async getShowModeSettings(): Promise<ShowModeSettings> {
+    if (isTauri()) return invokeTauri("get_show_mode_settings");
+    return simState.settings.showMode ?? { presets: [], customShortcuts: [] };
+  },
+
+  async updateShowModeSettings(settings: ShowModeSettings): Promise<AppStateSnapshot> {
+    if (isTauri()) return invokeTauri("update_show_mode_settings", { settings });
+    simState.settings.showMode = structuredClone(settings);
+    simState.eventLog.unshift("[settings] Updated Show Mode settings");
+    return structuredClone(simState);
+  },
+
+  async saveShowModePreset(preset: ShowModePreset): Promise<AppStateSnapshot> {
+    if (isTauri()) return invokeTauri("save_show_mode_preset", { preset });
+    simState.settings.showMode.presets = [
+      ...simState.settings.showMode.presets.filter((p) => p.id !== preset.id),
+      preset,
+    ];
+    return structuredClone(simState);
+  },
+
+  async removeShowModePreset(presetId: string): Promise<AppStateSnapshot> {
+    if (isTauri()) return invokeTauri("remove_show_mode_preset", { presetId });
+    simState.settings.showMode.presets = simState.settings.showMode.presets.filter(
+      (p) => p.id !== presetId
+    );
+    return structuredClone(simState);
+  },
+
+  async updateShortcutBinding(binding: KeyboardShortcutBinding): Promise<AppStateSnapshot> {
+    if (isTauri()) return invokeTauri("update_shortcut_binding", { binding });
+    simState.settings.showMode.customShortcuts = [
+      ...simState.settings.showMode.customShortcuts.filter((s) => s.key !== binding.key),
+      binding,
+    ];
+    return structuredClone(simState);
+  },
+
   async syncWorkspaceState(payload: {
     serviceName?: string;
     sources?: SceneSourceItem[];
@@ -1174,13 +1226,9 @@ export const bridge = {
     return structuredClone(simState);
   },
 
-  async applyShowFile(show: RingShowFile): Promise<AppStateSnapshot> {
-    if (isTauri()) return invokeTauri("import_show_file", { show });
-    simState = applyShowFileToSnapshot(simState, show);
-    undoStack = [];
-    syncSimUndo();
-    return structuredClone(simState);
-  },
+
+
+
 
   tickSimulator(): AppStateSnapshot {
     simState.broadcasts = simState.broadcasts.map((b) =>

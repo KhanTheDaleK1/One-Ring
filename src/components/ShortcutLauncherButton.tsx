@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ShortcutHelperModal } from "./ShortcutHelperModal";
+import { CommandPalette } from "./CommandPalette";
 import { Keyboard } from "lucide-react";
 
 export const ShortcutLauncherButton: React.FC = () => {
@@ -28,7 +28,7 @@ export const ShortcutLauncherButton: React.FC = () => {
         <span>Shortcuts</span>
       </button>
 
-      <ShortcutHelperModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      <CommandPalette isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   );
 };

@@ -388,9 +388,39 @@ export interface CueVerificationReport {
   steps: CueVerificationStep[];
 }
 
-// ---------------------------------------------------------------------------------------------
-// Settings & Device Configuration — persisted by src-tauri/src/state.rs
-// ---------------------------------------------------------------------------------------------
+export interface ShowModePreset {
+  id: string;
+  name: string;
+  cameraPresetId?: string;
+}
+
+export interface KeyboardShortcutBinding {
+  key: string;
+  command: string;
+  description: string;
+}
+
+export interface ShowModeSettings {
+  presets: ShowModePreset[];
+  customShortcuts: KeyboardShortcutBinding[];
+}
+
+export interface ShowModePreset {
+  id: string;
+  name: string;
+  cameraPresetId?: string;
+}
+
+export interface KeyboardShortcutBinding {
+  key: string;
+  command: string;
+  description: string;
+}
+
+export interface ShowModeSettings {
+  presets: ShowModePreset[];
+  customShortcuts: KeyboardShortcutBinding[];
+}
 
 export interface DcaMapping {
   dcaId: string;
@@ -560,6 +590,23 @@ export interface ConnectedStation {
   latencyMs: number;
 }
 
+export interface ShowModePreset {
+  id: string;
+  name: string;
+  cameraPresetId?: string;
+}
+
+export interface KeyboardShortcutBinding {
+  key: string;
+  command: string;
+  description: string;
+}
+
+export interface ShowModeSettings {
+  presets: ShowModePreset[];
+  customShortcuts: KeyboardShortcutBinding[];
+}
+
 export interface AppSettings {
   console: ConsoleSettings;
   aoip: AoipSettings;
@@ -569,6 +616,7 @@ export interface AppSettings {
   general: GeneralSettings;
   station: StationSettings;
   sync: SyncSettings;
+  showMode: ShowModeSettings;
 }
 
 /** Portable, user-authored show file (`*.ring.json`). */

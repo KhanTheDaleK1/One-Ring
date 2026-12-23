@@ -618,11 +618,36 @@ pub struct AppSettings {
     #[serde(default)]
     pub ip_video_ptz: IpVideoPtzSettings,
     #[serde(default)]
+    pub show_mode: ShowModeSettings,
+    #[serde(default)]
     pub general: GeneralSettings,
     #[serde(default)]
     pub station: StationSettings,
     #[serde(default)]
     pub sync: SyncSettings,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ShowModePreset {
+    pub id: String,
+    pub name: String,
+    pub camera_preset_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyboardShortcutBinding {
+    pub key: String,
+    pub command: String,
+    pub description: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ShowModeSettings {
+    pub presets: Vec<ShowModePreset>,
+    pub custom_shortcuts: Vec<KeyboardShortcutBinding>,
 }
 
 /// Reset a single settings section while leaving every other section untouched.
@@ -633,12 +658,13 @@ pub fn default_section_settings(settings: &mut AppSettings, section: &str) -> Re
         "aoip" => settings.aoip = AoipSettings::default(),
         "broadcast" => settings.broadcast = BroadcastSettings::default(),
         "slides" => settings.slides = SlidesSettings::default(),
+        "show_mode" | "showmode" => settings.show_mode = ShowModeSettings::default(),
         "ipVideo" | "ipvideo" | "ip_video" => settings.ip_video_ptz = IpVideoPtzSettings::default(),
         "station" => settings.station = StationSettings::default(),
         "general" => settings.general = GeneralSettings::default(),
         _ => {
             return Err(format!(
-                "Unsupported settings section: {section} (expected console, aoip, broadcast, slides, ipVideo, station, or general)"
+                "Unsupported settings section: {section} (expected console, aoip, broadcast, slides, showMode, ipVideo, station, or general)"
             ))
         }
     }
