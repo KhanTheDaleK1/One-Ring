@@ -53,6 +53,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
   >("none");
   const [stageMessage, setStageMessage] = useState<string>("");
   const [stageMessageVisible, setStageMessageVisible] = useState<boolean>(false);
+  const [boothSection, setBoothSection] = useState<"audio" | "ptz" | "switcher">("audio");
 
   // Service phase pills bar
   const phases = [
@@ -576,11 +577,11 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               <button
                 type="button"
                 className="tab-mobile"
-                onClick={() => {}}
+                onClick={() => setBoothSection("audio")}
                 style={{
-                  background: "#1A2233",
-                  borderColor: "#2A3241",
-                  color: "#94A3B8",
+                  background: boothSection === "audio" ? "#26334A" : "#1A2233",
+                  borderColor: boothSection === "audio" ? "#60A5FA" : "#2A3241",
+                  color: boothSection === "audio" ? "#F8FAFC" : "#94A3B8",
                   flex: 1,
                   padding: "10px 8px",
                 }}
@@ -592,11 +593,11 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               <button
                 type="button"
                 className="tab-mobile"
-                onClick={() => {}}
+                onClick={() => setBoothSection("ptz")}
                 style={{
-                  background: "#1A2233",
-                  borderColor: "#2A3241",
-                  color: "#94A3B8",
+                  background: boothSection === "ptz" ? "#26334A" : "#1A2233",
+                  borderColor: boothSection === "ptz" ? "#60A5FA" : "#2A3241",
+                  color: boothSection === "ptz" ? "#F8FAFC" : "#94A3B8",
                   flex: 1,
                   padding: "10px 8px",
                 }}
@@ -608,11 +609,11 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               <button
                 type="button"
                 className="tab-mobile"
-                onClick={() => {}}
+                onClick={() => setBoothSection("switcher")}
                 style={{
-                  background: "#1A2233",
-                  borderColor: "#2A3241",
-                  color: "#94A3B8",
+                  background: boothSection === "switcher" ? "#26334A" : "#1A2233",
+                  borderColor: boothSection === "switcher" ? "#60A5FA" : "#2A3241",
+                  color: boothSection === "switcher" ? "#F8FAFC" : "#94A3B8",
                   flex: 1,
                   padding: "10px 8px",
                 }}
@@ -827,6 +828,11 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
 }) => {
   // We render a simplified remote that wires up the key actions
   const [mode, setMode] = useState<"pairing" | "remote">("pairing");
+  const [pairIp, setPairIp] = useState<string>("");
+  const [pairCode, setPairCode] = useState<string>("");
+  const [pairDevice, setPairDevice] = useState<string>("Mobile Remote");
+  const [pairError, setPairError] = useState<string>("");
+  const [pairBusy, setPairBusy] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -841,8 +847,37 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
   }, []);
 
   const connectToDesktop = async () => {
-    // Would need IP and code from user - simplified for now
-    window.alert("Pairing functionality would connect to desktop booth PC");
+    const ip = pairIp.trim();
+    const codeNum = parseInt(pairCode.trim(), 10);
+    if (!ip || !Number.isFinite(codeNum) || pairCode.trim().length !== 6) {
+      setPairError("Enter a valid booth IP address and 6-digit pairing code.");
+      return;
+    }
+    setPairBusy(true);
+    setPairError("");
+    try {
+      const resp = await fetch(`http://${ip}:39880/api/pair`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: codeNum, device_name: pairDevice.trim() || "Mobile Remote" }),
+      });
+      if (!resp.ok) {
+        setPairError(`Pairing rejected (${resp.status}). Check your 6-digit code.`);
+        return;
+      }
+      const data = await resp.json();
+      if (data?.token) {
+        try { localStorage.setItem("onering_remote_token", data.token); } catch {}
+        try { localStorage.setItem("onering_remote_ip", ip); } catch {}
+        setMode("remote");
+      } else {
+        setPairError("No pairing token returned by booth.");
+      }
+    } catch {
+      setPairError(`Unable to reach http://${ip}:39880`);
+    } finally {
+      setPairBusy(false);
+    }
   };
 
   if (mode === "pairing") {
@@ -870,6 +905,8 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
             Desktop IP Address
           </label>
           <input
+            value={pairIp}
+            onChange={(e) => setPairIp(e.target.value)}
             style={{
               width: "100%",
               height: 34,
@@ -890,6 +927,8 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
             6-Digit Pairing Code
           </label>
           <input
+            value={pairCode}
+            onChange={(e) => setPairCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
             style={{
               width: "100%",
               height: 34,
@@ -911,6 +950,8 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
             Device Name
           </label>
           <input
+            value={pairDevice}
+            onChange={(e) => setPairDevice(e.target.value)}
             style={{
               width: "100%",
               height: 34,
@@ -926,8 +967,13 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
           />
         </div>
 
+        {pairError && (
+          <div style={{ marginBottom: 12, color: "#FCA5A5", fontSize: 12 }}>{pairError}</div>
+        )}
+
         <button
           type="button"
+          disabled={pairBusy}
           style={{
             width: "100%",
             height: 40,
@@ -939,7 +985,7 @@ const RemoteControlViewStateful: React.FC<RemoteControlViewStatefulProps> = ({
           }}
           onClick={connectToDesktop}
         >
-          Connect to Desktop Booth
+          {pairBusy ? "Connecting..." : "Connect to Desktop Booth"}
         </button>
       </div>
     );

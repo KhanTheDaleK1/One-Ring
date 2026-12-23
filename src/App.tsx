@@ -782,6 +782,50 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const onCmd = (ev: Event) => {
+      const cmdId = (ev as CustomEvent<string>).detail;
+      const snap = stateRef.current;
+      switch (cmdId) {
+        case "next_slide":
+          bridge.triggerSlideAction("next").then(setState).catch(() => {});
+          break;
+        case "prev_slide":
+          bridge.triggerSlideAction("prev").then(setState).catch(() => {});
+          break;
+        case "blackout":
+          bridge.setSlideTcpScreenFlag("black", !(snap?.slides?.screen?.black)).then(setState).catch(() => {});
+          break;
+        case "clear_layers":
+          bridge.triggerSlideAction("clear").then(setState).catch(() => {});
+          break;
+        case "mute_audio":
+          if (snap?.dcas?.[0]) bridge.toggleDcaMute(snap.dcas[0].id).then(setState).catch(() => {});
+          break;
+        case "rehearsal_mode":
+          bridge.toggleRehearsalMode().then(setState).catch(() => {});
+          break;
+        case "goto_dashboard":
+          setShowPreflight(true);
+          break;
+        case "goto_show":
+          requestMode("show");
+          break;
+        case "goto_console":
+          requestMode("mixing");
+          break;
+        case "goto_aoip":
+          requestMode("mixing");
+          break;
+        case "goto_settings":
+          requestMode("settings");
+          break;
+      }
+    };
+    window.addEventListener("onering:command", onCmd);
+    return () => window.removeEventListener("onering:command", onCmd);
+  }, []);
+
+  useEffect(() => {
     if (isOutputWindow || !state?.slides) return;
     try {
       localStorage.setItem("onering_live_slides_state", JSON.stringify(stampSyncPayload(state.slides)));
@@ -1480,55 +1524,58 @@ export const App: React.FC = () => {
             });
           }}
           onSelectSong={(songId) => {
-            const song = (state.slides.songs || []).find((s) => s.id === songId);
-            if (!song) return;
-            const nextSlides = {
-              ...state.slides,
-              presentationName: song.title,
-              activeSongId: song.id,
-              currentSlide: 1,
-              totalSlides: song.slides.length,
-              currentText: song.slides[0]?.text || "",
-              nextText: song.slides[1]?.text || "",
-              cleared: false,
-              slides: song.slides,
-            };
-            setState((prev) => (prev ? { ...prev, slides: nextSlides } : prev));
-            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
-            emitLanSync("slide_changed", { slides: nextSlides });
-            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
-            emitLanSync("slide_changed", { slides: nextSlides });
+            setState((prev) => {
+              if (!prev) return prev;
+              const song = (prev.slides.songs || []).find((s) => s.id === songId);
+              if (!song) return prev;
+              const nextSlides = {
+                ...prev.slides,
+                presentationName: song.title,
+                activeSongId: song.id,
+                currentSlide: 1,
+                totalSlides: song.slides.length,
+                currentText: song.slides[0]?.text || "",
+                nextText: song.slides[1]?.text || "",
+                cleared: false,
+                slides: song.slides,
+              };
+              bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
+              emitLanSync("slide_changed", { slides: nextSlides });
+              return { ...prev, slides: nextSlides };
+            });
           }}
           onRemoveSong={(songId) => {
-            const remaining = (state.slides.songs || []).filter((s) => s.id !== songId);
-            const nextActive =
-              state.slides.activeSongId === songId
-                ? remaining[0]
-                : remaining.find((s) => s.id === state.slides.activeSongId);
-            const nextSlides = {
-              ...state.slides,
-              songs: remaining,
-              activeSongId: nextActive?.id,
-              presentationName: nextActive?.title || "Untitled Presentation",
-              slides: nextActive?.slides || [],
-              currentSlide: 1,
-              totalSlides: nextActive?.slides.length || 0,
-              currentText: nextActive?.slides[0]?.text || "",
-              nextText: nextActive?.slides[1]?.text || "",
-            };
-            setState((prev) => (prev ? { ...prev, slides: nextSlides } : prev));
-            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
-            emitLanSync("slide_changed", { slides: nextSlides });
-            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
-            emitLanSync("slide_changed", { slides: nextSlides });
+            setState((prev) => {
+              if (!prev) return prev;
+              const remaining = (prev.slides.songs || []).filter((s) => s.id !== songId);
+              const nextActive =
+                prev.slides.activeSongId === songId
+                  ? remaining[0]
+                  : remaining.find((s) => s.id === prev.slides.activeSongId);
+              const nextSlides = {
+                ...prev.slides,
+                songs: remaining,
+                activeSongId: nextActive?.id,
+                presentationName: nextActive?.title || "Untitled Presentation",
+                slides: nextActive?.slides || [],
+                currentSlide: 1,
+                totalSlides: nextActive?.slides.length || 0,
+                currentText: nextActive?.slides[0]?.text || "",
+                nextText: nextActive?.slides[1]?.text || "",
+              };
+              bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
+              emitLanSync("slide_changed", { slides: nextSlides });
+              return { ...prev, slides: nextSlides };
+            });
           }}
           onUpdateTheme={(theme) => {
-            const nextSlides = { ...state.slides, theme };
-            setState((prev) => (prev ? { ...prev, slides: nextSlides } : prev));
-            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
-            emitLanSync("slide_changed", { slides: nextSlides });
-            bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
-            emitLanSync("slide_changed", { slides: nextSlides });
+            setState((prev) => {
+              if (!prev) return prev;
+              const nextSlides = { ...prev.slides, theme };
+              bridge.syncWorkspaceState({ slides: nextSlides }).catch(() => {});
+              emitLanSync("slide_changed", { slides: nextSlides });
+              return { ...prev, slides: nextSlides };
+            });
           }}
         />
       )}
@@ -1536,41 +1583,56 @@ export const App: React.FC = () => {
       {mode === "broadcast" && (
         <BroadcastCanvasView
           state={state}
-          onBroadcastToggle={(id, live) => bridge.setBroadcastState(id, live).then(setState)}
+          onBroadcastToggle={(id, live) => bridge.setBroadcastState(id, live).then(setState).catch(() => {})}
           onAddSource={(source) => {
-            const nextSources = [...(state.sources || []), source];
-            setState((prev) => (prev ? { ...prev, sources: nextSources } : prev));
-            bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+            setState((prev) => {
+              if (!prev) return prev;
+              const nextSources = [...(prev.sources || []), source];
+              bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+              return { ...prev, sources: nextSources };
+            });
           }}
           onRemoveSource={(id) => {
-            const nextSources = (state.sources || []).filter((s) => s.id !== id);
-            setState((prev) => (prev ? { ...prev, sources: nextSources } : prev));
-            bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+            setState((prev) => {
+              if (!prev) return prev;
+              const nextSources = (prev.sources || []).filter((s) => s.id !== id);
+              bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+              return { ...prev, sources: nextSources };
+            });
           }}
           onToggleSourceVisibility={(id) => {
-            const nextSources = (state.sources || []).map((s) =>
-              s.id === id ? { ...s, enabled: !s.enabled } : s
-            );
-            setState((prev) => (prev ? { ...prev, sources: nextSources } : prev));
-            bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+            setState((prev) => {
+              if (!prev) return prev;
+              const nextSources = (prev.sources || []).map((s) =>
+                s.id === id ? { ...s, enabled: !s.enabled } : s
+              );
+              bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+              return { ...prev, sources: nextSources };
+            });
           }}
           onToggleSourceLock={(id) => {
-            const nextSources = (state.sources || []).map((s) =>
-              s.id === id ? { ...s, locked: !s.locked } : s
-            );
-            setState((prev) => (prev ? { ...prev, sources: nextSources } : prev));
-            bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+            setState((prev) => {
+              if (!prev) return prev;
+              const nextSources = (prev.sources || []).map((s) =>
+                s.id === id ? { ...s, locked: !s.locked } : s
+              );
+              bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+              return { ...prev, sources: nextSources };
+            });
           }}
           onSetAllSources={(updatedSources) => {
             setState((prev) => (prev ? { ...prev, sources: updatedSources } : prev));
             bridge.syncWorkspaceState({ sources: updatedSources }).catch(() => {});
           }}
           onUpdateSourceSettings={(id, newSettings, newName) => {
-            const nextSources = (state.sources || []).map((s) =>
-              s.id === id ? { ...s, settings: newSettings, name: newName } : s
-            );
-            setState((prev) => (prev ? { ...prev, sources: nextSources } : prev));
-            bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+            setState((prev) => {
+              if (!prev) return prev;
+              const nextSources = (prev.sources || []).map((s) =>
+                s.id === id ? { ...s, settings: newSettings, name: newName } : s
+              );
+              bridge.syncWorkspaceState({ sources: nextSources }).catch(() => {});
+              return { ...prev, sources: nextSources };
+            });
           }}
         />
       )}

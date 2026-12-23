@@ -92,12 +92,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     item.action();
+                    window.dispatchEvent(new CustomEvent("onering:command", { detail: item.id }));
                     if (onTriggerAction) onTriggerAction(item.id);
                     onClose();
                   }
                 }}
                 onClick={() => {
                   item.action();
+                  window.dispatchEvent(new CustomEvent("onering:command", { detail: item.id }));
                   if (onTriggerAction) onTriggerAction(item.id);
                   onClose();
                 }}
