@@ -1,8 +1,10 @@
 {
   "identifier": "com.onering.suite",
   "platforms": ["linux", "macOS", "windows"],
+  "windows": ["*"],
   "permissions": [
     "core:default",
+    "core:event:default",
     "updater:default",
     "process:default"
   ]

@@ -663,9 +663,9 @@ export const ShowModeView: React.FC<ShowModeViewProps> = ({
           >
             <Play size={18} fill="currentColor" style={{ flexShrink: 0 }} />
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {state.activeCueIndex >= state.cues.length - 1
+              {state.activeCueIndex >= state.cues.length - 1 || !nextCue
                 ? "END OF SERVICE"
-                : `${state.rehearsalMode ? "DRY-RUN NEXT" : "GO NEXT"}: ${nextCue.title} (Space)`}
+                : `${state.rehearsalMode ? "DRY-RUN NEXT" : "GO NEXT"}: ${nextCue?.title ?? ""} (Space)`}
             </span>
           </button>
         </div>
@@ -1363,7 +1363,7 @@ export const ShowModeView: React.FC<ShowModeViewProps> = ({
           trackName={state.broadcastScene}
           dbLevel={-12.4}
           countdownSeconds={timerSeconds}
-          targetCueTitle={nextCue.title}
+          targetCueTitle={nextCue?.title ?? "End of Service"}
           isLive={anyLive}
         />
 
@@ -1371,7 +1371,7 @@ export const ShowModeView: React.FC<ShowModeViewProps> = ({
           trackName={state.broadcastScene}
           dbLevel={-12.4}
           countdownSeconds={timerSeconds}
-          targetCueTitle={nextCue.title}
+          targetCueTitle={nextCue?.title ?? "End of Service"}
           isLive={anyLive}
         />
 
